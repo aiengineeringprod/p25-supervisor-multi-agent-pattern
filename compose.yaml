@@ -1,0 +1,81 @@
+name: p25-supervisor-multi-agent
+services:
+  db:
+    image: p25-supervisor-multi-agent-pattern-db:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_DB: p25
+      POSTGRES_USER: p25
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p25 -d p25"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p25:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p25
+      AUTH_KEYS: '{"${P25_STEWARD_KEY:?Set P25_STEWARD_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"local-steward","role":"steward"},"${P25_OPERATOR_KEY:?Set P25_OPERATOR_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"local-operator","role":"operator"},"${P25_READER_KEY:?Set P25_READER_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"local-reader","role":"reader"},"${P25_PARTNER_KEY:?Set P25_PARTNER_KEY in .env}":{"tenant_id":"partner-tenant","caller_id":"partner-engineer","role":"operator"}}'
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-fixture}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_CHAT_DEPLOYMENT: ${AZURE_OPENAI_CHAT_DEPLOYMENT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      ENABLE_FAULT_INJECTION: ${ENABLE_FAULT_INJECTION:-true}
+      COST_PER_1K_TOKENS_USD: ${COST_PER_1K_TOKENS_USD:-0.002}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  ui:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5225:8080"
+    environment:
+      BACKEND_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://p25:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@test-db:5432/p25_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+  ui-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: [test]
+  test-db:
+    image: postgres:16
+    profiles: [test]
+    environment:
+      POSTGRES_DB: p25_test
+      POSTGRES_USER: p25
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p25 -d p25_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:

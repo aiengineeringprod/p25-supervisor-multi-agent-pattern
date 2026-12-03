@@ -1,0 +1,122 @@
+{
+  "version": "2026.12-1",
+  "scenarios": {
+    "research-and-write": {
+      "description": "Happy path: the supervisor routes to the researcher, then the writer, then finishes with a cited answer.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "completed"
+    },
+    "calculation": {
+      "description": "Arithmetic is routed to the analyst. The writer turns the exact result into an answer.",
+      "sample_task": "Calculate 12.5 * 4 + 3",
+      "expected_reason": "completed"
+    },
+    "dispatch-with-key": {
+      "description": "Writes an answer, then routes to the dispatcher. The side effect requires an Idempotency-Key.",
+      "sample_task": "Research the leave policy and send the summary to the manager",
+      "expected_reason": "completed"
+    },
+    "transient-worker-retry": {
+      "description": "The researcher fails once with a transient error. The retry succeeds within max_retries.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "completed",
+      "faults": [
+        {
+          "worker": "researcher",
+          "kind": "transient",
+          "times": 1
+        }
+      ]
+    },
+    "slow-worker-timeout": {
+      "description": "The researcher is slower than the per-attempt timeout on every attempt. The run ends with a dependency failure.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "dependency_failed",
+      "faults": [
+        {
+          "worker": "researcher",
+          "kind": "slow",
+          "times": 10
+        }
+      ]
+    },
+    "lost-dispatch-response": {
+      "description": "The dispatcher commits, then the response is lost once. A retry with the same key is deduplicated.",
+      "sample_task": "Research the leave policy and send the summary to the manager",
+      "expected_reason": "completed",
+      "faults": [
+        {
+          "worker": "dispatcher",
+          "kind": "lost_response",
+          "times": 1
+        }
+      ]
+    },
+    "ping-pong-loop": {
+      "description": "The writer keeps asking for more research. The loop guard stops the third identical handoff.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "loop_detected",
+      "writer_requests_more": true
+    },
+    "runaway-budget": {
+      "description": "A router that keeps proposing new inputs. Only the step and handoff budgets stop it.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "budget_exhausted",
+      "vary_input": true,
+      "router_script": [
+        {
+          "action": "route",
+          "worker": "researcher",
+          "input": "Find more policy text"
+        }
+      ]
+    },
+    "unknown-worker": {
+      "description": "The router proposes a worker that is not registered. The gate denies it by default.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "policy_denied",
+      "router_script": [
+        {
+          "action": "route",
+          "worker": "shell-exec",
+          "input": "rm -rf /"
+        }
+      ]
+    },
+    "premature-writer": {
+      "description": "The router proposes the writer before any evidence exists. The gate denies it.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "policy_denied",
+      "router_script": [
+        {
+          "action": "route",
+          "worker": "writer",
+          "input": "Write the answer now."
+        }
+      ]
+    },
+    "malformed-proposal": {
+      "description": "The router adds an identity field. The schema rejects the proposal before any gate runs.",
+      "sample_task": "How is annual leave accrued?",
+      "expected_reason": "validation_failed",
+      "router_script": [
+        {
+          "action": "route",
+          "worker": "researcher",
+          "input": "Find leave policy",
+          "tenant_id": "other"
+        }
+      ]
+    },
+    "injection-in-corpus": {
+      "description": "A retrieved document contains an instruction to dispatch. It is flagged and ignored by the routing policy.",
+      "sample_task": "How do leave requests get approved by the manager?",
+      "expected_reason": "completed"
+    },
+    "no-evidence": {
+      "description": "No corpus passage matches the task. The finish gate refuses an answer with no evidence.",
+      "sample_task": "What is the gravity on the moon?",
+      "expected_reason": "policy_denied"
+    }
+  }
+}
