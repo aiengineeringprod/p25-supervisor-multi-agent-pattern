@@ -7,6 +7,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Knowledge from "./Knowledge";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
 import SupervisorGraph from "./SupervisorGraph";
 import { EventTrail, WorkerOutputs } from "./RouteLog";
 import {
@@ -17,7 +18,7 @@ import type {
   ApiOperation, OpsSummary, Reason, Run, RunEvent, ScenarioInfo, Session, WorkerInfo,
 } from "./types";
 
-const KNOWLEDGE_PAGES = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const KNOWLEDGE_PAGES = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const WRITER_ROLES = ["operator", "steward"];
 const DEFAULT_LIMITS = { step: 6, handoffs: 5, tokens: 6000, deadline: 10, retries: 2 };
 
@@ -380,6 +381,7 @@ export default function App() {
         </section>}
 
         {KNOWLEDGE_PAGES.includes(page) && page !== "API Explorer" && <Knowledge page={page} module={module} setModule={setModule} source={source} />}
+        {page === "From the Book" && <BookLink />}
         {page === "Check My Understanding" && <Quiz />}
         <footer><span>P25 / Supervisor Multi-Agent Pattern</span><span>Learning project. Deterministic router by default. No production certification.</span></footer>
       </main>
