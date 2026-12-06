@@ -80,6 +80,12 @@ test("routes a task through the supervisor, shows gates, loops and outputs, and 
   // Check My Understanding at the bottom of the left menu.
   await page.getByRole("button", { name: "Check My Understanding", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Check My Understanding" })).toBeVisible();
+  await expect(page.locator("article.question")).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
+    await page.locator("article.question").nth(index).getByRole("button").first().click();
+  }
+  await page.getByRole("button", { name: "Check all 7 answers" }).click();
+  await expect(page.locator(".quiz-score[role='status']")).toContainText("/ 7 correct");
   await page.screenshot({ path: join(screenshotDirectory, "understanding.png"), fullPage: true });
 
   expect(failures).toEqual([]);

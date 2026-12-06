@@ -18,7 +18,14 @@ import type {
   ApiOperation, OpsSummary, Reason, Run, RunEvent, ScenarioInfo, Session, WorkerInfo,
 } from "./types";
 
-const KNOWLEDGE_PAGES = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const KNOWLEDGE_PAGES: { label: string; icon: LucideIcon }[] = [
+  { label: "About this Project", icon: BookOpen },
+  { label: "From the Book", icon: BookOpen },
+  { label: "Code Explained", icon: Code2 },
+  { label: "Tools & Frameworks", icon: Layers },
+  { label: "Term Glossary", icon: BookOpen },
+  { label: "API Explorer", icon: Braces },
+];
 const WRITER_ROLES = ["operator", "steward"];
 const DEFAULT_LIMITS = { step: 6, handoffs: 5, tokens: 6000, deadline: 10, retries: 2 };
 
@@ -235,7 +242,6 @@ export default function App() {
     className={`nav-item ${page === label ? "active" : ""} ${sub ? "sub" : ""}`}
     aria-current={page === label ? "page" : undefined} onClick={() => setPage(label)}>
     <Icon size={17} /><span>{label}</span>{page === label && <span className="nav-indicator" />}</button>;
-  const knowledgeIcons: LucideIcon[] = [BookOpen, Code2, Layers, BookOpen, Braces];
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -245,7 +251,7 @@ export default function App() {
         <span className="nav-label">WORKSPACE</span>
         {nav("Run Lab", Play)}{nav("Runs", ListTree)}{nav("Operations", Activity)}
         <span className="nav-label knowledge-label"><BookOpen size={13} /> KNOWLEDGE BASE</span>
-        {KNOWLEDGE_PAGES.map((label, index) => nav(label, knowledgeIcons[index], true))}
+        {KNOWLEDGE_PAGES.map(({ label, icon }) => nav(label, icon, true))}
       </nav>
       <div className="sidebar-bottom">
         {nav("Check My Understanding", CircleHelp)}
@@ -380,7 +386,7 @@ export default function App() {
             <p><b>validation_failed</b> PROPOSAL_INVALID</p><p><b>HTTP</b> 401 AUTHENTICATION_REQUIRED, 403 IDENTITY_MISMATCH / ROLE_REQUIRED, 404 RUN_NOT_FOUND, 409 IDEMPOTENCY_CONFLICT / RUN_TERMINAL, 422 VALIDATION_FAILED, 429 CAPACITY_EXHAUSTED</p></article></div>
         </section>}
 
-        {KNOWLEDGE_PAGES.includes(page) && page !== "API Explorer" && <Knowledge page={page} module={module} setModule={setModule} source={source} />}
+        {KNOWLEDGE_PAGES.some(({ label }) => label === page) && page !== "API Explorer" && <Knowledge page={page} module={module} setModule={setModule} source={source} />}
         {page === "From the Book" && <BookLink />}
         {page === "Check My Understanding" && <Quiz />}
         <footer><span>P25 / Supervisor Multi-Agent Pattern</span><span>Learning project. Deterministic router by default. No production certification.</span></footer>

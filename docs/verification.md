@@ -1,5 +1,27 @@
 # Verification
 
+## Current fixture container release (2026-12-06)
+
+The isolated Compose runner passed configuration, image builds, service readiness,
+HTTP/OpenAPI/Swagger smoke checks, **94 backend, 22 frontend and 2 browser tests**,
+with no skipped tests and successful owned-stack cleanup. Eleven working captures
+are refreshed in `docs/screenshots/` and linked from the README. The browser suite
+checks supervisor runs, knowledge/API pages, seven-question grading and mobile layout.
+The Knowledge Base navigation regression is covered by a component test.
+
+Evidence: [`results.json`](../../../quality/ci-checks/p25-browser-release/results.json).
+Repeat from the project root:
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p25 --browser
+```
+
+This is source-fingerprinted, fixture-only worktree evidence using temporary
+credentials and databases. It is not a clean-checkout, hosted Actions, live Azure,
+load benchmark or independent acceptance result. Existing databases were preserved.
+
+## Historical native verification
+
 Environment: macOS (Darwin), Python 3.14 venv (project targets 3.11+), Node 26, PostgreSQL 17.11 native on
 TCP 55449 (database `p25_test`), API on 127.0.0.1:8225, UI on 127.0.0.1:5225 (Vite preview, proxy to 8225).
 
